@@ -11,7 +11,7 @@
   const MY_EDU = [["2", "Graduate"], ["3", "Professional degree (engineer, B.Pharm…)"], ["4", "Postgraduate or doctor"],
     ["5", "Specialist doctor or PhD"], ["1", "Intermediate"], ["0", "SSC"]];
   const MY_MARRIED = [["never", "Never married"], ["before", "Divorced / khula / widowed"]];
-  const MARITAL = [["never", "Never married"], ["div", "Divorced or widowed is fine"]];
+  const MARITAL = [["never", "Single (never married)"], ["prev", "Divorced / widowed only"], ["any", "Both single and divorced"]];
   const RELIGION = [["", "Any"], ["rel", "Says religious / namazi"], ["hafiz", "Hafiz or Aalim(a)"]];
   const FATIHA = [["", "Any"], ["follows", "Must follow it"], ["against", "Must not follow it"]];
   const REQ = [["", "Any"], ["yes", "Required"]];
