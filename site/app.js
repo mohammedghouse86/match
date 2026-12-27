@@ -6,7 +6,6 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const API = ((window.MC_CONFIG && window.MC_CONFIG.API_BASE) || "").replace(/\/$/, "");
 
-  const AGES = ["18–19", "20–23", "24–27", "28–31", "32–35", "36–39", "40–44", "45–49", "50+"].map((t, i) => [i, t]);
   const YEARS = Array.from({ length: 70 - 18 + 1 }, (_, i) => [18 + i, String(18 + i)]);   // single ages 18–70
   const MY_SKIN = [["1.5", "Very fair"], ["2", "Very very fair"], ["1", "Fair"], ["0", "Wheatish / medium"]];
   const MY_EDU = [["2", "Graduate"], ["3", "Professional degree (engineer, B.Pharm…)"], ["4", "Postgraduate or doctor"],
@@ -20,7 +19,7 @@
   const FORMS = {
     bride: {
       me: [
-        ["age", "My age", AGES, 2], ["skin", "My complexion", MY_SKIN], ["edu", "My education", MY_EDU], ["married", "My marital history", MY_MARRIED],
+        ["age", "My age", YEARS, 25 - 18], ["skin", "My complexion", MY_SKIN], ["edu", "My education", MY_EDU], ["married", "My marital history", MY_MARRIED],
       ],
       want: [
         ["age_min", "His age from", YEARS, 24 - 18], ["age_max", "His age up to", YEARS, 31 - 18],
@@ -34,7 +33,7 @@
     },
     groom: {
       me: [
-        ["age", "My age", AGES, 3], ["skin", "My complexion", MY_SKIN], ["edu", "My education", MY_EDU],
+        ["age", "My age", YEARS, 29 - 18], ["skin", "My complexion", MY_SKIN], ["edu", "My education", MY_EDU],
         ["loc", "I live in", [["0", "India"], ["1", "Gulf"], ["2", "USA / Canada / UK / Australia"]]], ["married", "My marital history", MY_MARRIED],
       ],
       want: [
@@ -130,7 +129,7 @@
     if (r.status === 401) return lock("Your session ended. Please unlock again.");
     if (!r.ok) { $("#ratio").textContent = "Something went wrong. Try changing a choice."; return; }
     const d = await r.json();
-    const myTop = [19, 23, 27, 31, 35, 39, 44, 49, 80][state[mode].me.age];   // top of my age bracket, as the server uses
+    const myTop = state[mode].me.age;   // my exact age; rivals are 18 up to it, as the server uses
 
     $("#kpis").innerHTML = [
       [`${mode === "bride" ? "Men" : "Women"} who fit what you want`, d.fit, `of ${d.partners_total}`],
