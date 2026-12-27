@@ -89,10 +89,31 @@ button.link { display: block; margin: 0 auto 14px; border: 0; background: none; 
 .kpi .sub { font-size: 11px; color: var(--muted); }
 .kpi.hl { border-color: var(--accent); }
 .kpi.hl .value { color: var(--accent); }
-.circle { max-width: 320px; margin: 4px auto 0; }
 .circle svg { width: 100%; height: auto; display: block; }
-.circle .man { fill: var(--man); }
-.circle .woman { fill: var(--woman); }
 @media (max-width: 420px) { .kpi .value { font-size: 22px; } .kpi .label { font-size: 11px; } }
-.circle .ghost { opacity: .3; }
-.circle .frac { fill: var(--muted); font: 600 11px system-ui, sans-serif; }
+
+/* 3D result scene */
+.circle { max-width: 540px; margin: 6px auto 0; overflow: hidden; }
+.circle .orbit { fill: none; stroke: #9b82f0; stroke-opacity: .35; stroke-width: 1.2; stroke-dasharray: 3 7; animation: orbit 14s linear infinite; }
+.circle .pop { transform-box: fill-box; transform-origin: 50% 100%; animation: drop .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+.circle .hero { transform-box: fill-box; transform-origin: 50% 100%; animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both, bob 3.2s ease-in-out .6s infinite; }
+.circle .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
+.circle .heart { animation: beat 1.4s ease-in-out infinite; }
+.circle .tag { fill: var(--text); font: 700 12px system-ui, sans-serif; letter-spacing: .02em; }
+.circle .more rect { fill: var(--bg); stroke: var(--line); }
+.circle .more text { fill: var(--muted); font: 600 11.5px system-ui, sans-serif; }
+.legend { display: flex; justify-content: center; gap: 18px; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend .w i { background: radial-gradient(circle at 35% 30%, #ffe0ee, #e0508f 55%, #9c2560); }
+.legend .m i { background: radial-gradient(circle at 35% 30%, #d6e9ff, #2f7be5 55%, #173f8a); }
+.ratio b { font-size: 1.15em; }
+.good { color: #22b07d; font-weight: 700; white-space: nowrap; }
+@keyframes drop { 0% { opacity: 0; transform: translateY(-38px) scale(.5); } 100% { opacity: 1; transform: none; } }
+@keyframes rise { 0% { opacity: 0; transform: scale(.3); } 100% { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes pulse { 0% { opacity: .9; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes orbit { to { stroke-dashoffset: -100; } }
+@keyframes beat { 0%, 100% { opacity: .95; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .circle .pop, .circle .hero, .circle .pulse, .circle .heart, .circle .orbit { animation: none; }
+}

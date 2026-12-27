@@ -83,37 +83,69 @@
     return { mode, me: { ...s.me }, want };
   }
 
-  // ------------------------------------------------------------------ result
-  const PERSON = (x, y, size, cls) => `<g class="${cls}" transform="translate(${(x - size / 2).toFixed(1)} ${(y - size * 0.58).toFixed(1)}) scale(${(size / 24).toFixed(3)})">` +
-    `<circle cx="12" cy="6.5" r="5.5"/><path d="M2 27c0-6.6 4.5-11.5 10-11.5S22 20.4 22 27z"/></g>`;
+  // ------------------------------------------------------------------ result: a small 3D scene
+  // Glossy figurines on a glowing floor. One person stands on a pedestal in the middle; `n` people of the other kind
+  // stand around them on perspective rings (drawn back to front). Whole people only. Pink = women, blue = men.
+  const SVGW = 420, CX = 210, FLOOR = 200, PED = 26;                  // floor centre and pedestal height
+  const RINGS = [[70, 24, 8], [108, 38, 13], [146, 52, 18], [184, 66, 21]];   // rx, ry, capacity: 60 in all
+  const SHOWN = RINGS.reduce((s, r) => s + r[2], 0);
+  const DEFS = `<defs>
+    <linearGradient id="g-man-body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b4fa6"/><stop offset=".35" stop-color="#4b95f2"/><stop offset=".6" stop-color="#2f7be5"/><stop offset="1" stop-color="#163f86"/></linearGradient>
+    <radialGradient id="g-man-head" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#d6e9ff"/><stop offset=".35" stop-color="#5a9cf0"/><stop offset="1" stop-color="#173f8a"/></radialGradient>
+    <linearGradient id="g-woman-body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8245f"/><stop offset=".35" stop-color="#f77fb4"/><stop offset=".6" stop-color="#e0508f"/><stop offset="1" stop-color="#8e1d50"/></linearGradient>
+    <radialGradient id="g-woman-head" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffe0ee"/><stop offset=".35" stop-color="#f590bd"/><stop offset="1" stop-color="#9c2560"/></radialGradient>
+    <radialGradient id="g-shadow"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-floor"><stop offset="0" stop-color="#9b82f0" stop-opacity=".42"/><stop offset=".6" stop-color="#6d4bd8" stop-opacity=".14"/><stop offset="1" stop-color="#6d4bd8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-ped" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3a86"/><stop offset=".4" stop-color="#9b82f0"/><stop offset="1" stop-color="#3a2d6e"/></linearGradient>
+    <linearGradient id="g-ped-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbbcff"/><stop offset="1" stop-color="#8a70e6"/></linearGradient>
+  </defs>`;
 
-  // One person in the centre and `value` people around them. A fractional value shows its last icon partly filled:
-  // a faint full outline, with the coloured part clipped to the fraction (left to right).
-  let clipId = 0;
-  function circle(centreCls, ringCls, value) {
-    const W = 300, C = W / 2, MAX = 40;
-    const v = Math.min(value, MAX);
-    const slots = Math.ceil(v - 1e-9);
-    const inner = Math.min(slots, 14), outer = slots - inner;
-    let g = PERSON(C, C, 54, centreCls + " centre");
-    let k = 0;
-    const ring = (count, r, size, offset) => {
-      for (let i = 0; i < count; i++, k++) {
-        const a = (2 * Math.PI * i) / count - Math.PI / 2 + offset;
-        const x = C + r * Math.cos(a), y = C + r * Math.sin(a);
-        const fill = Math.min(1, v - k);                    // 1 for whole people, 0–1 for the last one
-        if (fill >= 0.999) { g += PERSON(x, y, size, ringCls); continue; }
-        const id = "mc-clip-" + ++clipId;
-        g += `<clipPath id="${id}"><rect x="${(x - size / 2).toFixed(1)}" y="${(y - size).toFixed(1)}" width="${(size * fill).toFixed(1)}" height="${(size * 2).toFixed(1)}"/></clipPath>`;
-        g += PERSON(x, y, size, ringCls + " ghost");
-        g += `<g clip-path="url(#${id})">${PERSON(x, y, size, ringCls)}</g>`;
-        g += `<text class="frac" x="${x.toFixed(1)}" y="${(y + size * 0.62 + 11).toFixed(1)}" text-anchor="middle">${fill.toFixed(1)}</text>`;
+  // One figurine, feet at (0,0), about 44 units tall before scaling. Men: straight kurta. Women: flared dress and long hair/dupatta.
+  function figure(cls) {
+    const shadow = `<ellipse cx="0" cy="0" rx="14" ry="4" fill="url(#g-shadow)"/>`;
+    if (cls === "man") return shadow +
+      `<path d="M-10.5,-25C-12.5,-25-13,-23-13,-21L-11,-3C-10.8,-1-9.5,0-7.5,0L7.5,0C9.5,0 10.8,-1 11,-3L13,-21C13,-23 12.5,-25 10.5,-25Z" fill="url(#g-man-body)"/>` +
+      `<ellipse cx="-6" cy="-14" rx="1.8" ry="8" fill="#fff" opacity=".22"/>` +
+      `<circle cx="0" cy="-33.5" r="7.8" fill="url(#g-man-head)"/><ellipse cx="-2.8" cy="-36.4" rx="2.6" ry="1.7" fill="#fff" opacity=".6"/>`;
+    return shadow +
+      `<path d="M-9.6,-31C-9.6,-38.5-5.3,-42.6 0,-42.6C5.3,-42.6 9.6,-38.5 9.6,-31L10.6,-21L-10.6,-21Z" fill="#9c2560"/>` +
+      `<path d="M-7,-25C-9.5,-25-10.5,-23.5-11,-21L-15,-3C-15.4,-1.2-14.2,0-12.3,0L12.3,0C14.2,0 15.4,-1.2 15,-3L11,-21C10.5,-23.5 9.5,-25 7,-25Z" fill="url(#g-woman-body)"/>` +
+      `<ellipse cx="-7" cy="-12" rx="1.8" ry="8" fill="#fff" opacity=".22" transform="rotate(12 -7 -12)"/>` +
+      `<circle cx="0" cy="-33" r="6.6" fill="url(#g-woman-head)"/><ellipse cx="-2.4" cy="-35.6" rx="2.2" ry="1.5" fill="#fff" opacity=".6"/>`;
+  }
+
+  function scene(centreCls, ringCls, n, label) {
+    const shown = Math.min(n, SHOWN), items = [];
+    let left = shown, used = 0;
+    for (const [rx, ry, cap] of RINGS) {
+      if (left <= 0) break;
+      const k = Math.min(left, cap); left -= k; used++;
+      const off = Math.PI / k;                                  // keeps nobody directly in front of the pedestal
+      for (let i = 0; i < k; i++) {
+        const a = -Math.PI / 2 + off + (2 * Math.PI * i) / k, depth = (Math.sin(a) + 1) / 2;   // 0 at the back, 1 in front
+        items.push({ x: CX + rx * Math.cos(a), y: FLOOR + ry * Math.sin(a), s: 0.74 + 0.36 * depth, o: 0.78 + 0.22 * depth });
       }
-    };
-    ring(inner, outer ? 78 : 92, outer ? 24 : 28, 0);
-    ring(outer, 128, 20, Math.PI / Math.max(outer, 1));
-    return `<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="${value.toFixed(1)} around 1">${g}</svg>` +
-      (value > MAX ? `<p class="scale">The first ${MAX} are shown.</p>` : "");
+    }
+    const order = items.map((p, i) => ({ ...p, i })).sort((p, q) => p.y - q.y);   // painter's order
+    const pop = (p) => `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.s.toFixed(3)})" opacity="${p.o.toFixed(2)}">` +
+      `<g class="pop" data-i="${p.i}">${figure(ringCls)}</g></g>`;
+    const top = FLOOR - PED;
+    const hero = `<ellipse class="pulse" cx="${CX}" cy="${FLOOR}" rx="46" ry="15" fill="none" stroke="#b7a3ff" stroke-width="2"/>` +
+      `<path d="M${CX - 28},${top}L${CX - 28},${FLOOR}A28,9 0 0 0 ${CX + 28},${FLOOR}L${CX + 28},${top}Z" fill="url(#g-ped)"/>` +
+      `<ellipse cx="${CX}" cy="${top}" rx="28" ry="9" fill="url(#g-ped-top)"/>` +
+      `<g transform="translate(${CX} ${top}) scale(1.95)"><g class="hero">${figure(centreCls)}</g></g>` +
+      `<text class="tag" x="${CX}" y="${top - 94}" text-anchor="middle">${esc(label)}</text>` +
+      `<path class="heart" d="M0,3C-6,-2-7,-7-3.5,-8.5C-1.6,-9.3 0,-8 0,-6.5C0,-8 1.6,-9.3 3.5,-8.5C7,-7 6,-2 0,3Z" fill="#ff5fa2" transform="translate(${CX + 30} ${top - 66}) scale(1.4)"/>`;
+    let g = `<ellipse cx="${CX}" cy="${FLOOR + 4}" rx="206" ry="80" fill="url(#g-floor)"/>`;
+    for (let r = 0; r < used; r++) g += `<ellipse class="orbit" cx="${CX}" cy="${FLOOR}" rx="${RINGS[r][0]}" ry="${RINGS[r][1]}"/>`;
+    g += order.filter((p) => p.y < FLOOR).map(pop).join("") + hero + order.filter((p) => p.y >= FLOOR).map(pop).join("");
+    if (n > SHOWN) g += `<g class="more"><rect x="${SVGW - 96}" y="270" width="92" height="22" rx="11"/><text x="${SVGW - 50}" y="285.5" text-anchor="middle">+${n - SHOWN} more</text></g>`;
+    return `<svg viewBox="0 64 ${SVGW} 232" role="img" aria-label="1 ${centreCls} in the middle, ${n} ${ringCls === "man" ? "men" : "women"} around">${DEFS}${g}</svg>` +
+      `<div class="legend"><span class="w"><i></i>Women</span><span class="m"><i></i>Men</span></div>`;
+  }
+  function stagger() {   // CSP blocks inline styles, so delays are set through the DOM
+    const pops = document.querySelectorAll("#circle .pop"), step = Math.min(40, 1100 / Math.max(pops.length, 1));
+    pops.forEach((el) => { el.style.animationDelay = (Number(el.dataset.i) * step).toFixed(0) + "ms"; });
   }
 
   async function update() {
@@ -137,15 +169,23 @@
       [`${mode === "bride" ? "Women" : "Men"} aged 18–${myTop} after the same ${themOne}`, d.rivals, "your competition"],
     ].map(([l, v, sub, cls]) => `<div class="kpi ${cls || ""}"><div class="label">${esc(l)}</div><div class="value">${v}</div><div class="sub">${esc(sub)}</div></div>`).join("");
 
-    if (!d.accept) {
-      $("#circle").innerHTML = circle(themCls, meCls, 0);
+    const themWord = mode === "bride" ? "men" : "women", meOne = meCls;
+    const a = d.accept, rv = d.rivals;
+    if (!a) {
+      $("#circle").innerHTML = scene(meCls, themCls, 0, "You");
       $("#ratio").innerHTML = `<span class="warn">No ${themOne} in the ads both fits all of this and would accept you. Try relaxing one choice.</span>`;
-      return;
+    } else if (rv >= a) {                 // more rivals than options: one of them in the middle, my rivals around
+      const n = Math.ceil(rv / a);        // whole people, always rounded up
+      $("#circle").innerHTML = scene(themCls, meCls, n, `1 ${themOne}`);
+      $("#ratio").innerHTML = `<b>${n}</b> ${n === 1 ? meOne : meWord} aged 18–${myTop} competing for every <b>1 ${themOne}</b> who fits and would accept you.`;
+    } else {                             // more options than rivals: me in the middle, my options around
+      const n = rv ? Math.ceil(a / rv) : a;
+      $("#circle").innerHTML = scene(meCls, themCls, n, "You");
+      $("#ratio").innerHTML = rv
+        ? `<b>${n} ${n === 1 ? themOne : themWord}</b> who fit and would accept you for every <b>1 ${meOne}</b> aged 18–${myTop} after them. <span class="good">Good odds 🎉</span>`
+        : `No other ${meOne} aged 18–${myTop} is after the same ${themWord}: all <b>${a}</b> who fit and would accept you are open to you. <span class="good">🎉</span>`;
     }
-    const ratio = Math.round((d.rivals / d.accept) * 10) / 10;     // one decimal place, shown as a partial icon
-    $("#circle").innerHTML = circle(themCls, meCls, ratio);
-    $("#ratio").innerHTML = `<b>${ratio.toFixed(1)}</b> ${ratio === 1 ? meCls : meWord} aged 18–${myTop} competing for every <b>1 ${themOne}</b> who fits and would accept you.` +
-      (ratio < 1 ? ` <span class="scale">Good odds: fewer competitors than options.</span>` : "");
+    stagger();
   }
 
   // ------------------------------------------------------------------ login (token in memory only)
