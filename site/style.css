@@ -96,6 +96,9 @@ button.link { display: block; margin: 0 auto 14px; border: 0; background: none; 
 .circle { max-width: 540px; margin: 6px auto 0; overflow: hidden; }
 .circle .orbit { fill: none; stroke: #9b82f0; stroke-opacity: .35; stroke-width: 1.2; stroke-dasharray: 3 7; animation: orbit 14s linear infinite; }
 .circle .pop { transform-box: fill-box; transform-origin: 50% 100%; animation: drop .55s cubic-bezier(.3, 1.5, .5, 1) both; }
+.circle .crowd { animation: crowd .8s cubic-bezier(.2, 1.2, .4, 1) .15s both; }
+.circle .crowd.back { animation-delay: 0s; }
+@keyframes crowd { 0% { opacity: 0; transform: translateY(-18px); } 100% { opacity: 1; transform: none; } }
 .circle .hero { transform-box: fill-box; transform-origin: 50% 100%; animation: rise .6s cubic-bezier(.3, 1.5, .5, 1) both, bob 3.2s ease-in-out .6s infinite; }
 .circle .pulse { transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
 .circle .heart { animation: beat 1.4s ease-in-out infinite; }
@@ -115,5 +118,5 @@ button.link { display: block; margin: 0 auto 14px; border: 0; background: none; 
 @keyframes orbit { to { stroke-dashoffset: -100; } }
 @keyframes beat { 0%, 100% { opacity: .95; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
-  .circle .pop, .circle .hero, .circle .pulse, .circle .heart, .circle .orbit { animation: none; }
+  .circle .pop, .circle .crowd, .circle .hero, .circle .pulse, .circle .heart, .circle .orbit { animation: none; }
 }

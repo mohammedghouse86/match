@@ -87,8 +87,20 @@
   // Glossy figurines on a glowing floor. One person stands on a pedestal in the middle; `n` people of the other kind
   // stand around them on perspective rings (drawn back to front). Whole people only. Pink = women, blue = men.
   const SVGW = 420, CX = 210, FLOOR = 200, PED = 26;                  // floor centre and pedestal height
-  const RINGS = [[70, 24, 8], [108, 38, 13], [146, 52, 18], [184, 66, 21]];   // rx, ry, capacity: 60 in all
-  const SHOWN = RINGS.reduce((s, r) => s + r[2], 0);
+  // Rings of figures between the pedestal and the edge of the floor. Up to 60 people use full-size figures; past that
+  // the figures (and the gaps between rings) shrink until everyone fits, so the whole crowd is always shown.
+  const RMAX = 186, SQ = 0.36, GAP = 39, STEP = 38;                    // outer ring, ry/rx, spacing along and across rings
+  const perim = (a) => { const b = a * SQ; return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))); };
+  function rings(f) {
+    const out = [];
+    for (let rx = 40 + 30 * f; rx <= RMAX + 0.01; rx += STEP * f) out.push([rx, rx * SQ, Math.max(1, Math.floor(perim(rx) / (GAP * f)))]);
+    return out;
+  }
+  function layout(n) {
+    let f = 1, rs = rings(f), cap = (q) => q.reduce((t, r) => t + r[2], 0);
+    while (cap(rs) < n && f > 0.08) { f *= 0.97; rs = rings(f); }
+    return { f, rs, room: cap(rs) };
+  }
   const DEFS = `<defs>
     <linearGradient id="g-man-body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b4fa6"/><stop offset=".35" stop-color="#4b95f2"/><stop offset=".6" stop-color="#2f7be5"/><stop offset="1" stop-color="#163f86"/></linearGradient>
     <radialGradient id="g-man-head" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#d6e9ff"/><stop offset=".35" stop-color="#5a9cf0"/><stop offset="1" stop-color="#173f8a"/></radialGradient>
@@ -99,6 +111,7 @@
     <linearGradient id="g-ped" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3a86"/><stop offset=".4" stop-color="#9b82f0"/><stop offset="1" stop-color="#3a2d6e"/></linearGradient>
     <linearGradient id="g-ped-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbbcff"/><stop offset="1" stop-color="#8a70e6"/></linearGradient>
   </defs>`;
+  const defs = () => DEFS.replace("</defs>", `<g id="f-man">${figure("man")}</g><g id="f-woman">${figure("woman")}</g></defs>`);
 
   // One figurine, feet at (0,0), about 44 units tall before scaling. Men: straight kurta. Women: flared dress and long hair/dupatta.
   function figure(cls) {
@@ -115,32 +128,34 @@
   }
 
   function scene(centreCls, ringCls, n, label) {
-    const shown = Math.min(n, SHOWN), items = [];
+    const { f, rs, room } = layout(n), shown = Math.min(n, room), items = [];
     let left = shown, used = 0;
-    for (const [rx, ry, cap] of RINGS) {
+    for (const [rx, ry, cap] of rs) {
       if (left <= 0) break;
       const k = Math.min(left, cap); left -= k; used++;
-      const off = Math.PI / k;                                  // keeps nobody directly in front of the pedestal
+      const off = Math.PI / k + (used - 1) * 2.39996;          // inner ring: nobody straight in front; others turned by the golden angle (no spokes)
       for (let i = 0; i < k; i++) {
         const a = -Math.PI / 2 + off + (2 * Math.PI * i) / k, depth = (Math.sin(a) + 1) / 2;   // 0 at the back, 1 in front
-        items.push({ x: CX + rx * Math.cos(a), y: FLOOR + ry * Math.sin(a), s: 0.74 + 0.36 * depth, o: 0.78 + 0.22 * depth });
+        items.push({ x: CX + rx * Math.cos(a), y: FLOOR + ry * Math.sin(a), s: f * (0.74 + 0.36 * depth), o: 0.78 + 0.22 * depth });
       }
     }
     const order = items.map((p, i) => ({ ...p, i })).sort((p, q) => p.y - q.y);   // painter's order
+    const big = shown > 150;                                     // big crowds animate as two blocks: far lighter on phones
     const pop = (p) => `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.s.toFixed(3)})" opacity="${p.o.toFixed(2)}">` +
-      `<g class="pop" data-i="${p.i}">${figure(ringCls)}</g></g>`;
+      (big ? `<use href="#f-${ringCls}"/></g>` : `<g class="pop" data-i="${p.i}"><use href="#f-${ringCls}"/></g></g>`);
+    const crowd = (list, back) => big ? `<g class="crowd${back ? " back" : ""}">${list.map(pop).join("")}</g>` : list.map(pop).join("");
     const top = FLOOR - PED;
     const hero = `<ellipse class="pulse" cx="${CX}" cy="${FLOOR}" rx="46" ry="15" fill="none" stroke="#b7a3ff" stroke-width="2"/>` +
       `<path d="M${CX - 28},${top}L${CX - 28},${FLOOR}A28,9 0 0 0 ${CX + 28},${FLOOR}L${CX + 28},${top}Z" fill="url(#g-ped)"/>` +
       `<ellipse cx="${CX}" cy="${top}" rx="28" ry="9" fill="url(#g-ped-top)"/>` +
-      `<g transform="translate(${CX} ${top}) scale(1.95)"><g class="hero">${figure(centreCls)}</g></g>` +
+      `<g transform="translate(${CX} ${top}) scale(1.95)"><g class="hero"><use href="#f-${centreCls}"/></g></g>` +
       `<text class="tag" x="${CX}" y="${top - 94}" text-anchor="middle">${esc(label)}</text>` +
       `<path class="heart" d="M0,3C-6,-2-7,-7-3.5,-8.5C-1.6,-9.3 0,-8 0,-6.5C0,-8 1.6,-9.3 3.5,-8.5C7,-7 6,-2 0,3Z" fill="#ff5fa2" transform="translate(${CX + 30} ${top - 66}) scale(1.4)"/>`;
     let g = `<ellipse cx="${CX}" cy="${FLOOR + 4}" rx="206" ry="80" fill="url(#g-floor)"/>`;
-    for (let r = 0; r < used; r++) g += `<ellipse class="orbit" cx="${CX}" cy="${FLOOR}" rx="${RINGS[r][0]}" ry="${RINGS[r][1]}"/>`;
-    g += order.filter((p) => p.y < FLOOR).map(pop).join("") + hero + order.filter((p) => p.y >= FLOOR).map(pop).join("");
-    if (n > SHOWN) g += `<g class="more"><rect x="${SVGW - 96}" y="270" width="92" height="22" rx="11"/><text x="${SVGW - 50}" y="285.5" text-anchor="middle">+${n - SHOWN} more</text></g>`;
-    return `<svg viewBox="0 64 ${SVGW} 232" role="img" aria-label="1 ${centreCls} in the middle, ${n} ${ringCls === "man" ? "men" : "women"} around">${DEFS}${g}</svg>` +
+    if (used <= 6) for (let r = 0; r < used; r++) g += `<ellipse class="orbit" cx="${CX}" cy="${FLOOR}" rx="${rs[r][0].toFixed(1)}" ry="${rs[r][1].toFixed(1)}"/>`;
+    g += crowd(order.filter((p) => p.y < FLOOR), true) + hero + crowd(order.filter((p) => p.y >= FLOOR), false);
+    if (n > shown) g += `<g class="more"><rect x="${SVGW - 96}" y="270" width="92" height="22" rx="11"/><text x="${SVGW - 50}" y="285.5" text-anchor="middle">+${n - shown} more</text></g>`;   // only past ~2,500
+    return `<svg viewBox="0 64 ${SVGW} 232" role="img" aria-label="1 ${centreCls} in the middle, ${n} ${ringCls === "man" ? "men" : "women"} around">${defs()}${g}</svg>` +
       `<div class="legend"><span class="w"><i></i>Women</span><span class="m"><i></i>Men</span></div>`;
   }
   function stagger() {   // CSP blocks inline styles, so delays are set through the DOM
